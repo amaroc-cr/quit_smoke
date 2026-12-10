@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smoking Bad</title>
+<style>
+  :root{--mint:#9fd4c2;--gold:#c9a24a;--red:#b8231b;--ink:#f3eee2;--dim:#a8a291;--bg:#0d0f12}
+  html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+  canvas{display:block;touch-action:none}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #brand{position:absolute;left:16px;top:14px;line-height:1.15;background:#000a;padding:8px 12px;border-radius:8px}
+  #brand .cn{font-family:Georgia,serif;font-size:26px;color:var(--gold);letter-spacing:2px}
+  #brand .en{font-size:12px;letter-spacing:3px;color:var(--mint);text-transform:uppercase}
+  #brand .sub{font-size:11px;color:var(--dim);margin-top:2px;font-style:italic}
+  #meters{position:absolute;right:16px;top:14px;width:190px;background:#000a;padding:8px 12px;border-radius:8px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--dim)}
+  .bar{height:7px;background:#ffffff14;border-radius:4px;margin:3px 0 9px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .4s}
+  #sat i{background:var(--mint)} #crv i{background:var(--red)}
+  #count{margin-top:2px;color:var(--ink)}
+  #hint{position:absolute;left:50%;top:16px;transform:translateX(-50%);font-size:13px;color:var(--mint);background:#0008;padding:6px 14px;border-radius:20px;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+  #cap{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);max-width:min(640px,calc(100vw - 32px));text-align:center;font-size:20px;text-shadow:0 2px 6px #000,0 0 2px #000;opacity:0;transition:opacity .25s}
+  #cap.on{opacity:1}
+  #flash{position:fixed;inset:0;background:#ff8a1c;opacity:0;pointer-events:none;mix-blend-mode:screen}
+  #shake{position:absolute;left:50%;top:58%;transform:translate(-50%,0);width:220px;text-align:center;font-size:12px;letter-spacing:2px;color:var(--gold);display:none}
+  #shake .bar i{background:var(--gold);transition:none}
+  #end,#intro{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#000a;pointer-events:auto}
+  #intro{display:flex}
+  .card{background:#14171b;border:1px solid #2a2f35;border-radius:10px;padding:26px 28px;width:min(420px,calc(100vw - 32px));box-sizing:border-box;text-align:center}
+  .card h1{font-family:Georgia,serif;color:var(--gold);font-weight:normal;font-size:32px;margin:0;letter-spacing:4px}
+  .card h2{margin:4px 0 14px;font-size:13px;letter-spacing:3px;color:var(--mint);font-weight:normal;text-transform:uppercase}
+  .card p{color:var(--dim);font-size:14px;line-height:1.5;margin:8px 0}
+  .card table{width:100%;font-size:14px;margin:14px 0;border-collapse:collapse}
+  .card td{padding:4px 0;border-bottom:1px solid #ffffff10;text-align:left}
+  .card td+td{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+  .card .big{font-size:46px;color:var(--red);margin:6px 0 0;font-variant-numeric:tabular-nums}
+  button{font:inherit;background:var(--mint);color:#0d1a16;border:0;border-radius:6px;padding:10px 20px;font-size:15px;cursor:pointer;margin-top:10px}
+  button:hover{filter:brightness(1.08)}
+  #brands{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 6px}
+  #brands button{background:#1d2126;color:var(--ink);padding:8px 4px 6px;margin:0;border:1px solid #2f353c;font-size:11px;letter-spacing:1px}
+  #brands button:hover{border-color:var(--mint)}
+  #brands canvas{display:block;width:100%;height:auto;border-radius:3px;margin-bottom:6px}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:14px;letter-spacing:2px}
+</style>
+</head>
+<body>
+<div id="loading">LOADING DISAPPOINTMENT…</div>
+<div id="hud">
+  <div id="brand"><div class="cn">NOJING</div><div class="en">Slims</div><div class="sub">"no jing, no joy"</div></div>
+  <div id="meters">Satisfaction<div class="bar" id="sat"><i></i></div>Craving<div class="bar" id="crv"><i></i></div><div id="count"></div></div>
+  <div id="hint"></div>
+  <div id="cap"></div>
+  <div id="shake">SHAKE IT (wiggle the mouse)<div class="bar"><i></i></div></div>
+</div>
+<div id="flash"></div>
+<div id="intro"><div class="card">
+  <h1>SMOKING BAD</h1><h2>the least satisfying cigarette</h2>
+  <p>Long day at the office. You deserve one cigarette. At your desk. Nobody will notice.</p>
+  <p>Pick your poison:</p>
+  <div id="brands"></div>
+  <p style="font-size:12px">Click things. Hold the mouse to strike, light and puff.</p>
+</div></div>
+<div id="end"><div class="card">
+  <h1>SMOKING BAD</h1><h2 id="endTitle">Session over</h2>
+  <div class="big" id="endSat">0.0%</div><p>satisfaction</p>
+  <table id="endStats"></table>
+  <p id="endQuip"></p>
+  <button id="again">Have another</button>
+</div></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------------------------------------------------------------- renderer / scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xbdb59c);
+scene.fog = new THREE.Fog(0xbdb59c, 220, 600);
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.3, 800);
+const CAM_BASE = new THREE.Vector3(2, 30, 38);
+const CAM_LOOK = new THREE.Vector3(5, 1, -3);
+camera.position.copy(CAM_BASE); camera.lookAt(CAM_LOOK);
+scene.add(camera);
+
+// flat fluorescent office light
+scene.add(new THREE.HemisphereLight(0xfffbea, 0x8d8a76, 1.5));
+const tube = new THREE.DirectionalLight(0xf4f7ff, 1.5);
+tube.position.set(-20, 120, 40); tube.castShadow = true;
+tube.shadow.mapSize.set(2048, 2048);
+Object.assign(tube.shadow.camera, { left: -80, right: 80, top: 60, bottom: -60, near: 10, far: 300 });
+tube.shadow.bias = -0.001; tube.shadow.radius = 3;
+scene.add(tube);
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// ---------------------------------------------------------------- textures (parody packs)
+function meander(ctx, x, y, len, s, horiz) {
+  // greek-key band
+  ctx.beginPath();
+  const n = Math.floor(len / s);
+  for (let i = 0; i < n; i++) {
+    const p = [[0,1],[0,0],[1,0],[1,.75],[.25,.75],[.25,.25],[.75,.25],[.75,.5],[.5,.5]];
+    p.forEach(([a, b], k) => {
+      const px = horiz ? x + (i + a) * s : x + b * s;
+      const py = horiz ? y + b * s : y + (i + a) * s;
+      k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    });
+  }
+  ctx.stroke();
+}
+function border(ctx, w, h, s) {
+  ctx.fillStyle = '#a9dccb'; ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#8a2a20'; ctx.lineWidth = 3; ctx.strokeRect(6, 6, w - 12, h - 12);
+  ctx.strokeStyle = '#2c5c86'; ctx.lineWidth = 1.5; ctx.strokeRect(12 + s, 12 + s, w - 24 - 2 * s, h - 24 - 2 * s);
+  ctx.strokeStyle = '#3f6f95'; ctx.lineWidth = 2;
+  meander(ctx, 12, 10, w - 24, s, true); meander(ctx, 12, h - 10 - s, w - 24, s, true);
+  meander(ctx, 10, 12 + s, h - 24 - 2 * s, s, false); meander(ctx, w - 10 - s, 12 + s, h - 24 - 2 * s, s, false);
+}
+function labelTexture() {
+  const w = 580, h = 720, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  border(g, w, h, 16);
+  // dragon: serpentine S with gold edging + spikes
+  const path = new Path2D('M150 120 C 60 140, 70 230, 150 250 S 250 330, 160 400 C 120 430, 95 415, 110 380');
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.strokeStyle = '#c9a24a'; g.lineWidth = 40; g.stroke(path);
+  g.strokeStyle = '#b02a1c'; g.lineWidth = 30; g.stroke(path);
+  g.strokeStyle = '#e0b85c'; g.lineWidth = 2; g.setLineDash([6, 8]); g.stroke(path); g.setLineDash([]);
+  g.fillStyle = '#b02a1c';
+  for (let i = 0; i < 9; i++) { g.beginPath(); const x = 70 + i * 6, y = 160 + i * 26; g.moveTo(x, y); g.lineTo(x - 22, y + 6); g.lineTo(x, y + 14); g.fill(); }
+  // head
+  g.beginPath(); g.ellipse(170, 112, 38, 24, -0.25, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#c9a24a'; g.lineWidth = 4; g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(182, 104, 6, 0, 7); g.fill();
+  g.strokeStyle = '#b02a1c'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(150, 92); g.quadraticCurveTo(120, 50, 165, 40); g.stroke();
+  g.beginPath(); g.moveTo(205, 112); g.quadraticCurveTo(260, 120, 270, 90); g.stroke();
+  // ribbon
+  g.fillStyle = '#fbf8ef'; g.strokeStyle = '#222'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(170, 230); g.bezierCurveTo(260, 160, 400, 140, 470, 160); g.lineTo(480, 220);
+  g.bezierCurveTo(400, 200, 270, 230, 195, 300); g.closePath(); g.fill(); g.stroke();
+  g.save(); g.translate(325, 205); g.rotate(-0.24); g.fillStyle = '#111';
+  g.font = 'italic bold 52px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.fillText('NOJING', 0, 18); g.restore();
+  // swirls
+  g.strokeStyle = '#b02a1c'; g.lineWidth = 3;
+  [[500, 175, 18], [505, 210, 12]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 3, 9.5); g.stroke(); });
+  // name
+  g.fillStyle = '#b8892f'; g.font = 'bold 64px Georgia, "Times New Roman", serif'; g.textAlign = 'right';
+  g.fillText('S L I M S', 525, 372);
+  g.fillRect(40, 400, w - 80, 3);
+  // warnings
+  g.textAlign = 'center'; g.font = 'bold 36px Georgia, serif'; g.fillStyle = '#b8892f';
+  g.fillText('THE COMPANY REMINDS YOU', w / 2, 488);
+  g.fillText('SMOKING IS HARMFUL', w / 2, 556);
+  g.fillText('TO YOUR SATISFACTION', w / 2, 624);
+  return c;
+}
+function plainTexture(w, h, emblem) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  border(g, w, h, 12);
+  if (emblem) { g.fillStyle = '#b8892f'; g.font = 'italic bold 64px Georgia,serif'; g.textAlign = 'center'; g.fillText('NOJING', w / 2, h / 2 + 22); }
+  return c;
+}
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+function warnBox(g, w, y, h, text, sub) {
+  g.fillStyle = '#fff'; g.fillRect(30, y, w - 60, h); g.strokeStyle = '#111'; g.lineWidth = 6; g.strokeRect(30, y, w - 60, h);
+  g.fillStyle = '#111'; g.textAlign = 'center'; g.font = 'bold 34px Arial, sans-serif';
+  text.split('\n').forEach((l, i) => g.fillText(l, w / 2, y + 48 + i * 40));
+  if (sub) { g.font = '18px Arial'; g.fillText(sub, w / 2, y + h - 16); }
+}
+// --- MARLBORE: white pack, red roof chevron
+function marlFront() {
+  const [c, g] = cv(580, 720), w = 580;
+  g.fillStyle = '#f6f3ec'; g.fillRect(0, 0, w, 720);
+  g.fillStyle = '#c8102e';
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(w * .3, 0); g.lineTo(0, 250); g.fill();
+  g.beginPath(); g.moveTo(w, 0); g.lineTo(w * .7, 0); g.lineTo(w, 250); g.fill();
+  // little crest
+  g.strokeStyle = '#1a1a1a'; g.lineWidth = 2; g.fillStyle = '#c9a24a';
+  g.beginPath(); g.moveTo(w / 2 - 28, 255); g.lineTo(w / 2 + 28, 255); g.lineTo(w / 2 + 22, 300); g.quadraticCurveTo(w / 2, 325, w / 2 - 22, 300); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#c8102e'; g.fillRect(w / 2 - 6, 262, 12, 36);
+  g.fillStyle = '#c9a24a'; g.beginPath(); g.arc(w / 2 - 44, 282, 12, 0, 7); g.arc(w / 2 + 44, 282, 12, 0, 7); g.fill();
+  g.fillStyle = '#111'; g.textAlign = 'center';
+  g.font = 'bold 104px Georgia, "Times New Roman", serif'; g.fillText('Marlbore', w / 2, 420);
+  g.font = '24px Georgia, serif'; g.fillText('F I L T E R   C I G A R E T T E S', w / 2, 466);
+  warnBox(g, w, 520, 170, 'SMOKING CAUSES\nMILD DISAPPOINTMENT', 'Surgeon General: "eh"');
+  return c;
+}
+function marlLid() {
+  const [c, g] = cv(580, 290), w = 580;
+  g.fillStyle = '#c8102e'; g.fillRect(0, 0, w, 290);
+  g.fillStyle = '#f6f3ec'; g.beginPath(); g.moveTo(w * .3, 290); g.lineTo(w / 2, 150); g.lineTo(w * .7, 290); g.fill();
+  return c;
+}
+// --- CAMLE: tan pack, camel + pyramids + palms
+function camelShape(g, x, y, s, col) {
+  g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round';
+  g.beginPath(); g.ellipse(0, 0, 70, 30, 0, 0, 7); g.fill();          // body
+  g.beginPath(); g.ellipse(-8, -26, 34, 26, 0, Math.PI, 0); g.fill();   // hump
+  g.lineWidth = 16; g.beginPath(); g.moveTo(58, -6); g.quadraticCurveTo(90, -20, 92, -70); g.stroke(); // neck
+  g.beginPath(); g.ellipse(104, -74, 20, 11, .2, 0, 7); g.fill();      // head
+  g.lineWidth = 10; [-50, -32, 36, 52].forEach((lx, i) => { g.beginPath(); g.moveTo(lx, 15); g.lineTo(lx + (i % 2 ? 6 : -4), 92); g.stroke(); });
+  g.lineWidth = 5; g.beginPath(); g.moveTo(-68, -4); g.quadraticCurveTo(-90, 20, -84, 46); g.stroke(); // tail
+  g.restore();
+}
+function camleFront() {
+  const [c, g] = cv(580, 720), w = 580;
+  g.fillStyle = '#d9b56c'; g.fillRect(0, 0, w, 720);
+  g.strokeStyle = '#7a5428'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, 692);
+  g.fillStyle = '#c99f52'; g.beginPath(); g.moveTo(70, 470); g.lineTo(170, 310); g.lineTo(270, 470); g.fill();
+  g.fillStyle = '#bd9248'; g.beginPath(); g.moveTo(220, 470); g.lineTo(290, 360); g.lineTo(360, 470); g.fill();
+  // palms
+  g.strokeStyle = '#4f5a2a'; g.lineWidth = 7;
+  [[470, 470, 330], [515, 470, 360]].forEach(([x, y, t]) => {
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - 10, (y + t) / 2, x + 4, t); g.stroke();
+    for (let a = 0; a < 6; a++) { const ang = -Math.PI + a * Math.PI / 5; g.beginPath(); g.moveTo(x + 4, t); g.quadraticCurveTo(x + 4 + Math.cos(ang) * 30, t - 22, x + 4 + Math.cos(ang) * 50, t + 18); g.stroke(); }
+  });
+  g.fillStyle = '#b48c46'; g.fillRect(14, 470, w - 28, 8);
+  camelShape(g, 270, 400, 1.15, '#6e4b28');
+  g.textAlign = 'center'; g.font = 'bold 128px "Arial Black", Impact, sans-serif';
+  g.lineWidth = 10; g.strokeStyle = '#f2e6c8'; g.strokeText('CAMLE', w / 2, 190);
+  g.fillStyle = '#25356a'; g.fillText('CAMLE', w / 2, 190);
+  g.font = 'bold 22px Arial'; g.fillStyle = '#3d2a14'; g.fillText('TURKISH & DOMESTIC BLEND', w / 2, 236);
+  warnBox(g, w, 520, 170, 'SMOKING CAUSES\nCAMEL-SIZED REGRET', 'one hump, no satisfaction');
+  return c;
+}
+function camleLid() {
+  const [c, g] = cv(580, 290), w = 580;
+  g.fillStyle = '#d9b56c'; g.fillRect(0, 0, w, 290);
+  g.fillStyle = '#7a5428'; g.fillRect(0, 230, w, 10);
+  g.fillStyle = '#25356a'; g.font = 'bold 70px "Arial Black", Impact, sans-serif'; g.textAlign = 'center'; g.fillText('CAMLE', w / 2, 160);
+  return c;
+}
+// --- MEHVIUS: white pack, sky blue band
+function mehFront() {
+  const [c, g] = cv(580, 720), w = 580;
+  g.fillStyle = '#f7f8fa'; g.fillRect(0, 0, w, 720);
+  const gr = g.createLinearGradient(0, 330, w, 430); gr.addColorStop(0, '#9fcaf0'); gr.addColorStop(1, '#2a6fbf');
+  g.fillStyle = gr; g.beginPath(); g.moveTo(0, 340); g.lineTo(w, 300); g.lineTo(w, 440); g.lineTo(0, 480); g.fill();
+  // emblem: a ring with a wing
+  g.strokeStyle = '#1f4f93'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, 110, 34, 0, 7); g.stroke();
+  g.fillStyle = '#1f4f93'; g.beginPath(); g.moveTo(w / 2 - 20, 120); g.quadraticCurveTo(w / 2, 70, w / 2 + 26, 96); g.quadraticCurveTo(w / 2, 100, w / 2 - 20, 120); g.fill();
+  g.fillStyle = '#16365f'; g.textAlign = 'center';
+  g.font = '300 84px "Segoe UI Light","Helvetica Neue",Arial,sans-serif'; g.fillText('MEHVIUS', w / 2, 250);
+  g.font = '22px "Segoe UI",Arial'; g.fillText('S K Y   B L U E', w / 2, 290);
+  g.fillStyle = '#fff'; g.font = '600 30px "Segoe UI",Arial'; g.fillText('O N E', w / 2, 405);
+  warnBox(g, w, 520, 170, 'SMOKING WILL NOT\nSATISFY YOU', 'please smoke in moderation (or not at all)');
+  return c;
+}
+function mehLid() {
+  const [c, g] = cv(580, 290), w = 580;
+  g.fillStyle = '#f7f8fa'; g.fillRect(0, 0, w, 290);
+  g.fillStyle = '#5c9ad8'; g.fillRect(0, 210, w, 14);
+  g.fillStyle = '#16365f'; g.font = '300 52px "Segoe UI Light",Arial'; g.textAlign = 'center'; g.fillText('MEHVIUS', w / 2, 150);
+  return c;
+}
+function sideCanvas(bg, top, stripe) {
+  const [c, g] = cv(256, 512); g.fillStyle = bg; g.fillRect(0, 0, 256, 512);
+  if (top) { g.fillStyle = top; g.fillRect(0, 0, 256, 140); }
+  if (stripe) { g.fillStyle = stripe; g.fillRect(0, 300, 256, 18); }
+  return c;
+}
+const BRANDS = {
+  nojing: { cn: 'NOJING', en: 'Slims', sub: '"no jing, no joy"', slim: true, filter: 0x2a5684, band: 0xb8231b, ring: 0xd8a640,
+    front: labelTexture, lid: () => plainTexture(580, 290, true), side: () => plainTexture(256, 512, false) },
+  marlbore: { cn: 'Marlbore', en: 'Filter Cigarettes', sub: '"come to where the boredom is"', slim: false, filter: 0xc98a3c, band: 0xd8b45a, ring: 0xd8b45a,
+    front: marlFront, lid: marlLid, side: () => sideCanvas('#f6f3ec', '#c8102e') },
+  camle: { cn: 'CAMLE', en: 'Turkish & Domestic Blend', sub: '"one hump. no joy."', slim: false, filter: 0xd9b07a, band: 0xc9a24a, ring: 0xd9b07a,
+    front: camleFront, lid: camleLid, side: () => sideCanvas('#d9b56c', null, '#7a5428') },
+  mehvius: { cn: 'MEHVIUS', en: 'Sky Blue One', sub: '"meh."', slim: false, filter: 0xf3f2ec, band: 0x7fa9d6, ring: 0xb9c4cc,
+    front: mehFront, lid: mehLid, side: () => sideCanvas('#f7f8fa', null, '#5c9ad8') },
+};
+const toTex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t; };
+function smokeTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const SMOKE_TEX = smokeTexture();
+
+// ---------------------------------------------------------------- HUD helpers
+const $ = id => document.getElementById(id);
+let capTimer;
+function say(text, ms = 2600) {
+  const el = $('cap'); el.textContent = text; el.classList.add('on');
+  clearTimeout(capTimer); capTimer = setTimeout(() => el.classList.remove('on'), ms);
+}
+const hint = t => $('hint').textContent = t;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const rand = (a, b) => a + Math.random() * (b - a);
+function flash(op = 0.7) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = op; requestAnimationFrame(() => { f.style.transition = 'opacity .9s'; f.style.opacity = 0; }); }
+
+const stats = { dropped: 0, broken: 0, strikes: 0, puffs: 0, coughs: 0, spilled: 0, ashLap: 0, nicotine: 0 };
+let satisfaction = 0, craving = 62;
+function meters() {
+  $('sat').firstChild.style.width = Math.min(100, satisfaction) + '%';
+  $('crv').firstChild.style.width = Math.min(100, craving) + '%';
+  $('count').textContent = `${packCigs.length} left in pack`;
+}
+
+// ---------------------------------------------------------------- tweens & particles
+const tweens = [];
+const ease = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+function tween(dur, fn, e = ease) { return new Promise(res => tweens.push({ t: 0, dur, fn, e, res })); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function moveTo(obj, pos, quat, dur) {
+  const p0 = obj.position.clone(), q0 = obj.quaternion.clone();
+  return tween(dur, k => { obj.position.lerpVectors(p0, pos, k); if (quat) obj.quaternion.slerpQuaternions(q0, quat, k); });
+}
+const parts = [];
+function puffSmoke(pos, { color = 0xdedad2, size = 1.5, grow = 6, vel = new THREE.Vector3(0, 4, 0), life = 3, op = .35 } = {}) {
+  if (parts.length > 260) return;
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: SMOKE_TEX, color, transparent: true, depthWrite: false, opacity: op }));
+  m.position.copy(pos); m.scale.setScalar(size); scene.add(m);
+  parts.push({ m, vel, life, max: life, grow, op, rot: rand(-1, 1), smoke: true });
+}
+const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffd36a });
+const sparkGeo = new THREE.BoxGeometry(0.06, 0.06, 0.06);
+function sparks(pos, n = 12) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(sparkGeo, sparkMat); m.position.copy(pos); scene.add(m);
+    parts.push({ m, vel: new THREE.Vector3(rand(-6, 6), rand(2, 14), rand(-6, 6)), life: rand(.15, .45), max: .5, grav: 40 });
+  }
+}
+const ashMat = new THREE.MeshStandardMaterial({ color: 0x6d6a66, roughness: 1, flatShading: true });
+function ashBits(pos, n = 8, spread = 3) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(.08, .25), 0), ashMat); m.position.copy(pos); scene.add(m);
+    parts.push({ m, vel: new THREE.Vector3(rand(-spread, spread), rand(0, 5), rand(-spread, spread)), life: 1.6, max: 1.6, grav: 60, floor: true });
+  }
+}
+function stepParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt;
+    if (p.life <= 0) { scene.remove(p.m); p.m.material !== sparkMat && p.m.material !== ashMat && p.m.material.dispose(); parts.splice(i, 1); continue; }
+    if (p.grav) p.vel.y -= p.grav * dt;
+    p.m.position.addScaledVector(p.vel, dt);
+    if (p.floor && p.m.position.y < groundY(p.m.position.x, p.m.position.z) + .1) { p.m.position.y = groundY(p.m.position.x, p.m.position.z) + .1; p.vel.set(0, 0, 0); }
+    if (p.smoke) {
+      const k = 1 - p.life / p.max;
+      p.m.scale.setScalar(p.m.scale.x + p.grow * dt);
+      p.m.material.opacity = p.op * (1 - k) * Math.min(1, k * 8);
+      p.m.material.rotation += p.rot * dt;
+      p.vel.multiplyScalar(1 - .6 * dt);
+      p.vel.x += Math.sin(p.life * 3 + i) * dt * 2;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- simple rolling-cylinder physics
+const TABLE = { x: 60, z: 37.5 };
+const groundY = (x, z) => (Math.abs(x) < TABLE.x && Math.abs(z) < TABLE.z) ? 0 : -75;
+const bodies = [];
+const UP = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), IDQ = new THREE.Quaternion();
+function addBody(obj, vel, angVel, r = .27, onRest) {
+  scene.attach(obj);
+  const b = { obj, vel, angVel: angVel || new THREE.Vector3(), r, ground: false, onRest, restT: 0 };
+  bodies.push(b); return b;
+}
+function removeBody(obj) { const i = bodies.findIndex(b => b.obj === obj); if (i >= 0) bodies.splice(i, 1); }
+function stepBodies(dt) {
+  for (const b of bodies) {
+    const o = b.obj;
+    if (!b.ground) b.vel.y -= 900 * dt;
+    o.position.addScaledVector(b.vel, dt);
+    const w = b.angVel.length();
+    if (w > 1e-4) { _q.setFromAxisAngle(_v.copy(b.angVel).divideScalar(w), w * dt); o.quaternion.premultiply(_q); }
+    const gy = groundY(o.position.x, o.position.z) + b.r;
+    if (o.position.y < gy) {
+      o.position.y = gy;
+      if (b.vel.y < -70) { b.vel.y *= -.3; b.vel.x *= .75; b.vel.z *= .75; b.angVel.multiplyScalar(.5); }
+      else { b.vel.y = 0; b.ground = true; }
+    } else if (b.ground && o.position.y > gy + .05) { b.ground = false; if (gy < -10 && !b.fellOff) { b.fellOff = true; o.userData.onFloor = true; } }
+    if (b.ground) {
+      const axis = _v.set(0, 1, 0).applyQuaternion(o.quaternion);
+      const flat = new THREE.Vector3(axis.x, 0, axis.z); if (flat.lengthSq() < 1e-4) flat.set(1, 0, 0); flat.normalize();
+      _q.setFromUnitVectors(axis.clone(), flat); o.quaternion.premultiply(IDQ.clone().slerp(_q, Math.min(1, dt * 12)));
+      const along = flat.clone().multiplyScalar(b.vel.dot(flat));
+      const perp = new THREE.Vector3(b.vel.x, 0, b.vel.z).sub(along);
+      along.multiplyScalar(Math.pow(.0005, dt)); perp.multiplyScalar(Math.pow(b.slick ? .3 : .04, dt));
+      b.vel.set(along.x + perp.x, 0, along.z + perp.z);
+      b.angVel.crossVectors(UP, perp).divideScalar(b.r);
+      if (b.vel.length() < .4) { b.vel.set(0, 0, 0); b.angVel.set(0, 0, 0); b.restT += dt; if (b.restT > .3 && b.onRest) { const f = b.onRest; b.onRest = null; f(b); } }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- load the Blender scene
+const N = {};
+let packCigs = [], loose = [], looseId = 0;
+const lighterHome = {};
+const loader = new GLTFLoader();
+const gltf = await loader.loadAsync('scene.glb');
+const root = gltf.scene; scene.add(root);
+const MATS = {};
+const inkMat = new THREE.LineBasicMaterial({ color: 0x1c2538, transparent: true, opacity: .6 });
+const meshes = [];
+root.traverse(o => {
+  N[o.name] = o;
+  if (!o.isMesh) return;
+  meshes.push(o);
+  o.castShadow = true; o.receiveShadow = true;
+  const m = o.material; m.flatShading = true;
+  (MATS[m.name] ||= new Set()).add(m);
+  if (m.name === 'Ashtray') { m.transparent = true; m.opacity = .55; m.roughness = .1; m.depthWrite = false; o.castShadow = false; }
+  if (m.name === 'CeilingLight') { m.emissive = new THREE.Color(0xffffff); m.emissiveIntensity = 1; }
+  if (m.name === 'Screen') { m.emissive = new THREE.Color(0x2b4a78); m.emissiveIntensity = .7; }
+  if (['Carpet', 'Ceiling', 'OfficeWall'].includes(o.parent?.name) || ['Carpet', 'Ceiling', 'OfficeWall'].includes(o.name)) o.castShadow = false;
+  m.needsUpdate = true;
+});
+// comic-ink outlines, like the reference illustration
+meshes.forEach(o => {
+  if (/AshHeap|AshSpill/.test(o.name) || /AshHeap|AshSpill/.test(o.parent?.name)) return;
+  const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 32), inkMat);
+  l.raycast = () => { }; o.add(l);
+});
+const setMat = (name, fn) => MATS[name]?.forEach(fn);
+let brand = BRANDS.nojing;
+function applyBrand(key) {
+  brand = BRANDS[key];
+  const f = toTex(brand.front()), l = toTex(brand.lid()), s = toTex(brand.side());
+  setMat('PackLabel', m => { m.map = f; m.color.set(0xffffff); m.needsUpdate = true; });
+  setMat('PackLidLabel', m => { m.map = l; m.color.set(0xffffff); m.needsUpdate = true; });
+  setMat('PackMint', m => { m.map = s; m.color.set(0xffffff); m.needsUpdate = true; });
+  setMat('CigFilter', m => m.color.set(brand.filter));
+  setMat('CigBand', m => m.color.set(brand.band));
+  setMat('Gold', m => { m.color.set(brand.ring); m.metalness = brand.slim ? 1 : .2; });
+  document.querySelector('#brand .cn').textContent = brand.cn;
+  document.querySelector('#brand .cn').style.fontFamily = 'Georgia,serif';
+  document.querySelector('#brand .en').textContent = brand.en;
+  document.querySelector('#brand .sub').textContent = brand.sub;
+  if (!brand.slim) {
+    // king-size: wider, shorter pack; 7-6-7 cigarette layout
+    const sb = new THREE.Vector3(.95, .85, 1.05);
+    ['PackBody', 'PackCollar', 'PackFoil'].forEach(n => N[n].scale.copy(sb));
+    lid.scale.set(.95, 1, 1.05); lid.position.y *= .85; lid.position.z *= 1.05;
+    let k = 0;
+    [[7, -.72], [6, 0], [7, .72]].forEach(([cnt, z]) => {
+      for (let i = 0; i < cnt; i++) {
+        const c = packCigs[k++];
+        c.scale.set(1.3, .87, 1.3);
+        c.position.set((i - (cnt - 1) / 2) * .72, .1 + 4.85 * .87, z);
+        c.userData.baseY = c.position.y;
+      }
+    });
+  }
+}
+['CigTemplate', 'CigBrokenRod', 'CigBrokenFilter', 'ButtTemplate'].forEach(n => N[n].visible = false);
+const pack = N.Pack, lid = N.PackLid, lighter = N.Lighter, ashtray = N.AshtrayGroup, heap = N.AshHeap;
+for (let i = 0; i < 20; i++) packCigs.push(N['Cig_' + String(i).padStart(2, '0')]);
+packCigs.forEach(c => c.userData.baseY = c.position.y);
+lighterHome.pos = lighter.position.clone(); lighterHome.quat = lighter.quaternion.clone();
+const packHome = { pos: pack.position.clone(), quat: pack.quaternion.clone() };
+let ashButts = Object.keys(N).filter(n => /^Butt_\d+$/.test(n)).map(n => N[n]);
+
+// flame for the lighter (local: nozzle top at y≈6.95)
+const flame = new THREE.Group();
+const fOuter = new THREE.Mesh(new THREE.ConeGeometry(.32, 1.7, 7).translate(0, .85, 0), new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
+const fInner = new THREE.Mesh(new THREE.ConeGeometry(.16, .6, 6).translate(0, .3, 0), new THREE.MeshBasicMaterial({ color: 0x4d7dff, transparent: true, opacity: .8, blending: THREE.AdditiveBlending, depthWrite: false }));
+flame.add(fOuter, fInner); flame.position.set(0, 6.95, 0); flame.visible = false; lighter.add(flame);
+const flameLight = new THREE.PointLight(0xff9a40, 0, 30, 1.5); flame.add(flameLight);
+const wheel = N.LighterWheel;
+
+document.getElementById('loading').remove();
+
+// ---------------------------------------------------------------- held cigarette (burn via clipping plane)
+const MOUTH_POS = new THREE.Vector3(1.4, -5.6, -12);
+const MOUTH_ROT = new THREE.Euler(THREE.MathUtils.degToRad(106), .1, .12);
+const MOUTH_ROT_BACK = new THREE.Euler(THREE.MathUtils.degToRad(106 - 180), -.1, -.12);
+let held = null; // {obj, burnY, ash, ember, ashMesh, plane, lit, backwards, canoe}
+const emberMat = new THREE.MeshStandardMaterial({ color: 0x331100, emissive: 0xff4a10, emissiveIntensity: 1, flatShading: true });
+function makeHeld(obj, backwards) {
+  const plane = new THREE.Plane();
+  obj.traverse(o => { if (o.isMesh || o.isLine) { o.material = o.material.clone(); o.material.clippingPlanes = [plane]; o.material.clipShadows = true; } });
+  const ember = new THREE.Mesh(new THREE.CylinderGeometry(.265, .265, .1, 8), emberMat.clone()); ember.visible = false;
+  const ashMesh = new THREE.Mesh(new THREE.CylinderGeometry(.27, .22, 1, 8).translate(0, -.5, 0), new THREE.MeshStandardMaterial({ color: 0x8b8781, roughness: 1, flatShading: true }));
+  ashMesh.scale.y = .001; ashMesh.visible = false;
+  obj.add(ember, ashMesh);
+  held = { obj, burnY: backwards ? 4.85 : -4.85, ash: 0, ember, ashMesh, plane, lit: false, backwards, canoe: false, puffing: false, puffT: 0, puffsThis: 0, out: false };
+  return held;
+}
+function heldPose(backwards) { return { pos: MOUTH_POS.clone(), quat: new THREE.Quaternion().setFromEuler(backwards ? MOUTH_ROT_BACK : MOUTH_ROT) }; }
+function tipCam(backwards) { // lit end of cigarette in camera space
+  const s = held ? held.obj.scale.y : 1;
+  const { pos, quat } = heldPose(backwards); return new THREE.Vector3(0, (backwards ? 4.85 : -4.85) * s, 0).applyQuaternion(quat).add(pos);
+}
+async function toMouth(obj, backwards = false) {
+  makeHeld(obj, backwards);
+  camera.attach(obj);
+  const { pos, quat } = heldPose(backwards);
+  await moveTo(obj, pos, quat, 700);
+}
+function updateHeld(dt) {
+  if (!held) return;
+  const o = held.obj; o.updateMatrixWorld();
+  if (!held.backwards) {
+    const n = new THREE.Vector3(0, 1, 0).transformDirection(o.matrixWorld);
+    const p = o.localToWorld(new THREE.Vector3(0, held.burnY, 0));
+    held.plane.setFromNormalAndCoplanarPoint(n, p);
+  } else held.plane.set(new THREE.Vector3(0, 1, 0), 1e5 * -1 + 1e5 * 2); // clip nothing
+  held.ember.position.y = held.burnY;
+  held.ashMesh.position.y = held.burnY;
+  held.ashMesh.scale.y = Math.max(.001, held.ash);
+  held.ashMesh.visible = held.ash > .02;
+  held.ashMesh.rotation.z = held.canoe ? .25 : 0;
+  if (held.lit) {
+    const glow = held.puffing ? 2.6 + Math.sin(performance.now() / 60) * .4 : .9 + Math.sin(performance.now() / 300) * .2;
+    held.ember.material.emissiveIntensity = glow;
+    if (Math.random() < dt * (held.puffing ? 4 : 10)) {
+      const w = held.ember.getWorldPosition(new THREE.Vector3());
+      puffSmoke(w, { size: .5, grow: 3, vel: new THREE.Vector3(rand(-.5, .5), rand(4, 7), rand(-.5, .5)), life: 2.5, op: held.backwards || held.burnY > 2.3 ? .55 : .22, color: held.backwards || held.burnY > 2.3 ? 0x2b2722 : 0xdedad2 });
+    }
+  }
+}
+
+// ---------------------------------------------------------------- picking
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+const KEYS = new Set(['PackLid', 'Pack', 'Lighter', 'AshtrayGroup', 'CoffeeCup', 'Monitor', 'Keyboard', 'Mouse', 'Binders', 'PinnedPapers']);
+const OFFICE = {
+  CoffeeCup: ['Cold coffee. From Tuesday.', 'There\'s a cigarette butt in it. You don\'t remember doing that.'],
+  Monitor: ['47 unread emails. 48.', 'A calendar reminder: "Quit smoking (recurring)".', 'Your screensaver is a beach. Mocking you.'],
+  Keyboard: ['You\'re not working. You\'re trying to smoke.', 'The spacebar is sticky. You know why.'],
+  Mouse: ['You click nothing. Like your career.'],
+  Binders: ['Q3 COMPLIANCE. Section 4: "No smoking at desks."'],
+  PinnedPapers: ['A memo: "NO SMOKING IN THE CUBICLES. WE MEAN IT. — Facilities"', 'A photo of you from before you started smoking. You look rested.'],
+};
+function keyOf(o) {
+  for (; o; o = o.parent) {
+    if (/^Cig_\d+$/.test(o.name) || /^Loose_\d+$/.test(o.name) || KEYS.has(o.name)) return o;
+    if (o === held?.obj) return null;
+  }
+  return null;
+}
+function pickAt(e) {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  for (const h of ray.intersectObjects(scene.children, true)) {
+    if (!h.object.visible || h.object.isSprite) continue;
+    const k = keyOf(h.object); if (k) return k;
+    if (h.object.name !== 'TeaJar') return null;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- game state
+let phase = 'intro';
+const P = { lidTries: 0, pulls: 0, ashTaps: 0, empties: 0, lightSeq: [], lightIdx: 0, lightings: 0, relit: false, shake: 0, camShake: 0 };
+function setPhase(p) {
+  phase = p;
+  const hints = {
+    closed: 'Open the pack.', open: 'Take a cigarette (click & drag one up).', mouth: 'Pick up the lighter.',
+    lighting: 'Hold the mouse to strike the lighter.', shaking: 'Shake the lighter.', lit: 'Hold to puff · click the ashtray to tap ash.',
+    burnt: 'Stub it out in the ashtray.', busy: '', end: ''
+  };
+  if (hints[p] !== undefined && p !== 'busy') hint(hints[p]);
+}
+
+Object.entries(BRANDS).forEach(([key, b]) => {
+  const btn = document.createElement('button');
+  const [c, g] = cv(116, 144); g.drawImage(b.front(), 0, 0, 116, 144);
+  btn.append(c, document.createTextNode(b.cn));
+  btn.onclick = () => {
+    applyBrand(key);
+    $('intro').style.display = 'none'; setPhase('closed');
+    say(key === 'nojing' ? 'Finally. One cigarette.' : key === 'camle' ? 'The camel looks disappointed in you.' : key === 'mehvius' ? 'Meh. It\'ll do.' : 'Come to where the boredom is.');
+  };
+  $('brands').append(btn);
+});
+
+// ---------- pack
+async function openPack() {
+  setPhase('busy');
+  P.lidTries++;
+  const open = THREE.MathUtils.degToRad(-118);
+  await tween(380, k => lid.rotation.x = open * k);
+  if (P.lidTries === 1) {
+    await wait(120);
+    await tween(160, k => lid.rotation.x = open * (1 - k), k => k * k);
+    pack.position.y += .3; setTimeout(() => pack.position.y -= .3, 60);
+    say('The lid snaps shut. It\'s new and stiff.'); setPhase('closed'); return;
+  }
+  say(pick(['There they are.', 'Twenty little promises.', 'Okay. Okay.']));
+  setPhase('open');
+}
+
+let pulling = null;
+function startPull(cig, e) {
+  pulling = { cig, y0: e.clientY, pull: 0, fired: false };
+  setPhase('pulling');
+}
+function pullMove(e) {
+  if (!pulling || pulling.fired) return;
+  pulling.pull = THREE.MathUtils.clamp((pulling.y0 - e.clientY) * .045, 0, 7);
+  pulling.cig.position.y = pulling.cig.userData.baseY + pulling.pull;
+  if (pulling.pull > 1.3) { pulling.fired = true; pullGag(pulling.cig); }
+}
+function pullEnd() {
+  if (!pulling) return;
+  if (!pulling.fired) { const c = pulling.cig; const y = c.position.y; tween(150, k => c.position.y = y + (c.userData.baseY - y) * k); setPhase('open'); }
+  pulling = null;
+}
+function takeFromPack(c) { packCigs = packCigs.filter(x => x !== c); meters(); }
+function launchLoose(c, strength = 1) {
+  takeFromPack(c);
+  c.name = 'Loose_' + (looseId++); loose.push(c);
+  stats.dropped++;
+  const b = addBody(c, new THREE.Vector3(rand(-35, 35) * strength, rand(110, 200) * strength, rand(8, 45) * strength),
+    new THREE.Vector3(rand(-14, 14), rand(-6, 6), rand(-14, 14)));
+  b.slick = Math.random() < .25; // a few always make it to the floor
+}
+function sinkBack(c) { const y = c.position.y; return tween(260, k => c.position.y = y + (c.userData.baseY - y) * k); }
+
+async function pullGag(cig) {
+  setPhase('busy');
+  const n = P.pulls++;
+  let gag;
+  if (packCigs.length <= 1) gag = 'ok';
+  else if (n === 0) gag = 'avalanche';
+  else if (n === 1) gag = 'snap';
+  else if (n === 2) gag = pick(['tip', 'foil']);
+  else if (n === 3) gag = P.foilDone ? pick(['tip', 'avalanche']) : pick(['foil', 'snap', 'tip']);
+  else if (n < 6 && Math.random() < .35) gag = pick(['avalanche', 'snap']);
+  else gag = 'ok';
+  if (gag === 'foil' && P.foilDone) gag = 'tip';
+
+  if (gag === 'avalanche') {
+    const others = packCigs.filter(c => c !== cig).sort(() => Math.random() - .5).slice(0, Math.min(packCigs.length - 1, 3 + Math.floor(Math.random() * 3)));
+    others.forEach((c, i) => setTimeout(() => launchLoose(c), i * 70));
+    sinkBack(cig);
+    say(pick([`${others.length} of its friends come out instead.`, 'Not those. NOT THOSE.', 'The pack sneezes cigarettes.']));
+    craving += 4;
+    await wait(900); setPhase('open'); return;
+  }
+  if (gag === 'snap') {
+    await tween(260, k => cig.position.y = cig.userData.baseY + 1.3 + 2 * k);
+    // swap for broken pieces
+    const rod = N.CigBrokenRod.clone(), fil = N.CigBrokenFilter.clone();
+    rod.visible = fil.visible = true;
+    rod.position.copy(cig.position); rod.position.y = cig.userData.baseY; rod.quaternion.copy(cig.quaternion);
+    fil.position.copy(cig.position); fil.quaternion.copy(cig.quaternion);
+    rod.scale.copy(cig.scale); fil.scale.copy(cig.scale);
+    pack.add(rod, fil); cig.parent.remove(cig); takeFromPack(cig);
+    stats.broken++;
+    say(pick(['*snap*. You are holding a filter.', 'It broke. Clean in half.', 'Half a cigarette. The bad half.']));
+    await wait(700);
+    addBody(fil, new THREE.Vector3(rand(-20, 20), 60, 50), new THREE.Vector3(rand(-8, 8), 0, rand(-8, 8)));
+    await wait(700); setPhase('open'); return;
+  }
+  if (gag === 'tip') {
+    sinkBack(cig);
+    say('It\'s stuck. You pull harder…');
+    const p0 = pack.position.clone(), q0 = pack.quaternion.clone();
+    await tween(420, k => { pack.position.y = p0.y + 3 * Math.sin(k * Math.PI); });
+    const qFall = q0.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2));
+    await tween(380, k => { pack.quaternion.slerpQuaternions(q0, qFall, k); pack.position.y = p0.y + 1.1 * k; }, k => k * k);
+    const spill = packCigs.slice().sort(() => Math.random() - .5).slice(0, Math.min(packCigs.length - 1, 4 + Math.floor(Math.random() * 3)));
+    spill.forEach((c, i) => setTimeout(() => launchLoose(c, .6), i * 60));
+    say('The whole pack goes over.', 2000);
+    await wait(1700);
+    await tween(500, k => { pack.quaternion.slerpQuaternions(qFall, q0, k); pack.position.y = p0.y + 1.1 * (1 - k); });
+    say('You stand it back up. With dignity.');
+    setPhase('open'); return;
+  }
+  if (gag === 'foil') {
+    P.foilDone = true;
+    sinkBack(cig);
+    const foil = N.PackFoil;
+    say('You pulled out the foil. The cigarettes stay, smug.');
+    const wp = foil.getWorldPosition(new THREE.Vector3());
+    scene.attach(foil);
+    await tween(500, k => { foil.position.y = wp.y + 9 * k; foil.rotation.z = Math.sin(k * 9) * .4; });
+    addBody(foil, new THREE.Vector3(rand(10, 30), 20, 30), new THREE.Vector3(0, 3, 6), .05);
+    await wait(500); setPhase('open'); return;
+  }
+  // success (sort of)
+  await tween(300, k => cig.position.y = cig.userData.baseY + 1.3 + 5 * k);
+  takeFromPack(cig);
+  say(pick(['Got one. Slightly bent.', 'Finally. It\'s a bit crooked.', 'One cigarette. Damp on one side, somehow.']));
+  await toMouth(cig);
+  setPhase('mouth');
+}
+
+async function grabLoose(c) {
+  if (c.userData.onFloor || c.position.y < -5) { say(pick(['It\'s on the floor. It\'s dead to you.', 'Under the table. Gone. Like your twenties.'])); return; }
+  removeBody(c);
+  if (!c.userData.rolled) {
+    c.userData.rolled = true;
+    const b = addBody(c, new THREE.Vector3(rand(-1, 1), 0, rand(-1, 1)).normalize().multiplyScalar(70).setY(5), null);
+    say(pick(['You reach for it. It rolls away.', 'It rolls. Away from you. On purpose.'])); return;
+  }
+  setPhase('busy');
+  loose = loose.filter(x => x !== c);
+  say('Off the table it is. It went in backwards.');
+  await toMouth(c, true);
+  setPhase('mouth');
+}
+
+// ---------- ashtray
+async function emptyAshtray() {
+  setPhase('busy');
+  P.empties++;
+  say('You empty the ashtray…', 1400);
+  const h0 = heap.scale.clone();
+  await tween(400, k => { heap.scale.y = h0.y * (1 - .95 * k); ashButts.forEach(b => b.visible = k < .5); });
+  await wait(900);
+  heap.scale.copy(h0).multiplyScalar(1.06);
+  ashButts.forEach(b => b.visible = true);
+  for (let i = 0; i < 3; i++) addButt();
+  flash(.15);
+  say(pick(['…and it\'s full again. You blinked.', 'It refills. It always refills.', 'The ashtray is load-bearing. It cannot be emptied.']));
+  setPhase(held ? (held.lit ? 'lit' : 'burnt') : (packCigs.length ? 'open' : 'closed'));
+  if (!held) setPhase(lid.rotation.x < -1 ? 'open' : 'closed');
+  else if (!held.lit && !held.done) setPhase(held.out ? 'mouth' : 'mouth');
+}
+function addButt() {
+  const b = N.ButtTemplate.clone(); b.visible = true; b.name = 'ButtX';
+  const a = rand(0, Math.PI * 2), d = rand(0, 4);
+  b.position.set(Math.cos(a) * d, 2.8 + heap.scale.y * 1.2 + rand(0, .8), Math.sin(a) * d);
+  b.rotation.set(rand(-1.3, 1.3), rand(0, 6), rand(-1.3, 1.3));
+  ashtray.add(b); ashButts.push(b);
+}
+function spillButts(n) {
+  const out = ashButts.splice(0, Math.min(n, ashButts.length));
+  out.forEach(b => {
+    const dir = b.getWorldPosition(new THREE.Vector3()).sub(ashtray.position).setY(0).normalize();
+    if (dir.lengthSq() < .1) dir.set(rand(-1, 1), 0, 1).normalize();
+    addBody(b, dir.multiplyScalar(rand(25, 60)).setY(rand(40, 90)), new THREE.Vector3(rand(-10, 10), 0, rand(-10, 10)), .27);
+    stats.spilled++;
+  });
+  while (ashButts.length < 14) addButt();
+}
+
+async function tapAsh() {
+  setPhase('busy');
+  const o = held.obj; const wasPuff = held.puffing; held.puffing = false;
+  scene.attach(o);
+  const tgt = ashtray.position.clone().add(new THREE.Vector3(-1, 9, 4));
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.3, 0, held.backwards ? -1.9 : 1.9));
+  await moveTo(o, tgt, q, 450);
+  const stick = P.ashTaps % 3 === 1 && held.ash > .3;
+  for (let i = 0; i < 2; i++) { await tween(90, k => o.position.y = tgt.y - .8 * Math.sin(k * Math.PI)); }
+  P.ashTaps++;
+  if (stick) say(pick(['The ash refuses to fall. It likes it there.', 'Tap tap. Nothing. Clingy ash.']));
+  else {
+    if (held.ash > .05) ashBits(held.ember.getWorldPosition(new THREE.Vector3()), 6, 2);
+    held.ash = 0;
+    spillButts(2 + Math.floor(Math.random() * 3));
+    heap.scale.y *= 1.08;
+    for (let i = 0; i < 6; i++) puffSmoke(ashtray.position.clone().setY(4), { color: 0x9a968e, size: 2, grow: 7, vel: new THREE.Vector3(rand(-3, 3), rand(3, 7), rand(14, 22)), life: 1.6, op: .5 });
+    say(pick(['It\'s full. Butts everywhere.', 'The ashtray has been full since 2019.', 'Ash blows back into your face.', 'More cigarette than ashtray.', 'It overflows. Of course it overflows.']));
+  }
+  camera.attach(o);
+  const { pos, quat } = heldPose(held.backwards);
+  await moveTo(o, pos, quat, 450);
+  setPhase(held.burnY >= 2.35 ? 'burnt' : 'lit');
+}
+
+async function stubOut() {
+  setPhase('busy');
+  const o = held.obj;
+  scene.attach(o);
+  const tgt = ashtray.position.clone().add(new THREE.Vector3(0, 6 + heap.scale.y, 0));
+  await moveTo(o, tgt, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, .1)), 500);
+  await tween(200, k => o.position.y = tgt.y - .6 * k);
+  say('No room. It balances on the pile…', 1800);
+  await wait(800);
+  const h = held; held = null;
+  addBody(o, new THREE.Vector3(-30, 30, 40), new THREE.Vector3(0, 0, 6), .27);
+  h.puffing = false; smoulder.push(h);
+  await wait(900);
+  say('…and rolls onto the table. Still smouldering.');
+  await wait(2200);
+  endGame('One cigarette, smoked badly.');
+}
+const smoulder = [];
+
+// ---------- lighter
+const SEQ_FIRST = ['spark', 'spark', 'safety', 'spark', 'blip', 'empty', 'spark', 'wind', 'drop', 'spark', 'flare'];
+const SEQ_RELIGHT = ['spark', 'empty', 'spark', 'light'];
+const SEQ_BACKWARDS = ['light'];
+async function pickLighter() {
+  setPhase('busy');
+  P.lightSeq = held.backwards ? SEQ_BACKWARDS : (P.lightings === 0 ? SEQ_FIRST : SEQ_RELIGHT);
+  P.lightIdx = 0;
+  camera.attach(lighter);
+  await moveTo(lighter, LIGHT_REST(), new THREE.Quaternion().setFromEuler(new THREE.Euler(.1, -.4, -.12)), 500);
+  setPhase('lighting');
+  say(held.backwards ? 'Right. Fire.' : pick(['Right. Fire.', 'Come on, little lighter.']));
+}
+const LIGHT_REST = () => new THREE.Vector3(4.5, -12.5, -15);
+function lightPos() { const t = tipCam(held.backwards); return t.clone().add(new THREE.Vector3(.1, -7.85, .3)); }
+let striking = null;
+async function strike() {
+  setPhase('busy');
+  stats.strikes++;
+  const out = P.lightSeq[Math.min(P.lightIdx, P.lightSeq.length - 1)];
+  if (out !== 'light') P.lightIdx++;
+  const pos = lightPos();
+  await moveTo(lighter, pos, new THREE.Quaternion().setFromEuler(new THREE.Euler(.05, -.3, -.05)), 160);
+  const btn = N.LighterButton;
+  const spin = out !== 'safety';
+  if (spin) tween(220, k => wheel.rotation.x = -k * 4);
+  if (spin && out !== 'flare') sparks(wheel.getWorldPosition(new THREE.Vector3()), out === 'empty' ? 18 : 10);
+  btn.rotation.z = -.15;
+  striking = { out, t: 0, holdT: 0, released: !mouseDown };
+  if (out === 'spark') { say(pick(['tsk.', 'Sparks. Only sparks.', 'tsk. tsk.', 'Nothing.', 'Your thumb is getting sore.'])); return endStrike(250); }
+  if (out === 'safety') { say('The child-safety band. Thumb denied.'); return endStrike(300); }
+  if (out === 'blip') { flameOn(1); say('A flame! For a moment.'); await wait(170); flameOff(); return endStrike(150); }
+  if (out === 'empty') {
+    flameOn(.25); await wait(120); flameOff();
+    say('Out of gas. Shake it.', 3000);
+    btn.rotation.z = 0; striking = null;
+    P.shake = 0; $('shake').style.display = 'block'; setPhase('shaking'); return;
+  }
+  if (out === 'wind') {
+    flameOn(1); await wait(500);
+    await tween(250, k => { fOuter.rotation.z = -k * 1.2; flame.scale.setScalar(1 - k); });
+    flameOff(); say('The office air vent blows it out. Facilities is watching.'); return endStrike(100);
+  }
+  if (out === 'drop') {
+    flameOn(1); say('Nearly…', 900); await wait(1000);
+    say('HOT. HOT. Your thumb.', 1800); flameOff(); btn.rotation.z = 0; striking = null;
+    scene.attach(lighter);
+    addBody(lighter, new THREE.Vector3(-10, -20, 30), new THREE.Vector3(5, 0, 8), 1);
+    await wait(2000);
+    removeBody(lighter);
+    say('You fish it out from under the table.', 2200);
+    camera.attach(lighter);
+    await moveTo(lighter, LIGHT_REST(), new THREE.Quaternion().setFromEuler(new THREE.Euler(.1, -.4, -.12)), 600);
+    setPhase('lighting'); return;
+  }
+  if (out === 'flare') {
+    flameOn(4.2); flash(.75);
+    say('WHOOMPH. Your eyebrows. RIP.', 2600);
+    P.camShake = 1;
+    await wait(500); flameOff();
+    lightCig(true); return;
+  }
+  if (out === 'light') { flameOn(1); setPhase('lighting'); striking.live = true; return; }
+}
+async function endStrike(ms) {
+  await wait(ms); N.LighterButton.rotation.z = 0; striking = null;
+  await moveTo(lighter, LIGHT_REST(), new THREE.Quaternion().setFromEuler(new THREE.Euler(.1, -.4, -.12)), 200);
+  setPhase('lighting');
+}
+function flameOn(s) { flame.visible = true; flame.scale.setScalar(s); fOuter.rotation.z = 0; flameLight.intensity = 2 * s; }
+function flameOff() { flame.visible = false; flameLight.intensity = 0; }
+async function lightCig(canoe) {
+  setPhase('busy'); flameOff(); striking = null; N.LighterButton.rotation.z = 0;
+  P.lightings++;
+  held.lit = true; held.out = false; held.ember.visible = true; held.canoe = !!canoe;
+  if (held.backwards) {
+    say('It lit first try. Because it\'s the filter. You lit the filter.', 3200);
+  } else if (canoe) say('It\'s lit. Only down one side. It\'s canoeing.', 2600);
+  else say(pick(['Lit. Finally. It tastes like a wet sock.', 'Lit. Your thumb is ruined.']));
+  // put lighter back on the table
+  scene.attach(lighter);
+  moveTo(lighter, lighterHome.pos, lighterHome.quat, 700);
+  if (held.backwards) {
+    for (let i = 0; i < 20; i++) setTimeout(() => puffSmoke(held?.ember.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(), { color: 0x1b1814, size: 1, grow: 5, vel: new THREE.Vector3(rand(-1, 1), 6, rand(-1, 1)), op: .6 }), i * 80);
+    await wait(2000);
+    say('It smells like a tyre fire. You throw it away.', 2600);
+    P.camShake = .8; stats.coughs++;
+    const o = held.obj; held.lit = false; held.ember.visible = false; held = null;
+    addBody(o, new THREE.Vector3(rand(-30, 30), 150, -70), new THREE.Vector3(10, 0, 10));
+    await wait(1600);
+    afterLoss(); return;
+  }
+  setPhase('lit');
+}
+function afterLoss() {
+  if (packCigs.length) { setPhase('open'); hint('Try another one.'); }
+  else endGame('You ran out. You smoked none of these.');
+}
+
+// ---------- puffing
+function puffStart() { if (!held?.lit) return; held.puffing = true; held.puffT = 0; }
+async function puffEnd() {
+  if (!held?.puffing) return;
+  held.puffing = false;
+  if (held.puffT < .35) return;
+  stats.puffs++; held.puffsThis++;
+  const d = Math.min(held.puffT, 3);
+  stats.nicotine += .0001;
+  satisfaction = Math.min(3.1, satisfaction + .6); setTimeout(() => satisfaction = Math.max(0, satisfaction - .5), 1200);
+  craving = Math.min(100, craving + 3);
+  await wait(600);
+  const cough = Math.random() < .45 || held?.burnY > 2.3;
+  for (let i = 0; i < 10 * d; i++) {
+    const p = new THREE.Vector3(0, -1.2, -5).applyMatrix4(camera.matrixWorld);
+    setTimeout(() => puffSmoke(p, { size: 1.2, grow: 9, vel: new THREE.Vector3(rand(-3, 3), rand(1, 4), 0).add(new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld).multiplyScalar(cough ? 26 : 12)), life: 2.6, op: .4 }), i * 40);
+  }
+  if (cough) { stats.coughs++; P.camShake = .9; say(pick(['*COUGH* *hack* *wheeze*', 'You cough like a 1940s bus.', 'Went down the wrong pipe. All of it.', 'Cough. Tears. Regret.']), 2000); }
+  else if (stats.puffs === 3) say('From somewhere in the office: "…is someone SMOKING?"', 2600);
+  else say(pick(['Tastes like a damp ashtray.', 'Somehow stale. It was in a sealed pack.', 'Mild. Like inhaling a carpet.', 'You feel nothing. Except your throat.']), 2000);
+  if (held && !P.relit && held.puffsThis >= 2 && !held.backwards && held.burnY < 1.5) {
+    P.relit = true;
+    await wait(1400);
+    if (!held) return;
+    held.lit = false; held.out = true; held.puffing = false;
+    tween(600, k => held.ember.material.emissiveIntensity = 1 - k).then(() => held && (held.ember.visible = false));
+    say('It went out.', 2200);
+    setPhase('mouth'); hint('It went out. Get the lighter.');
+  }
+}
+async function filterReached() {
+  setPhase('burnt');
+  say('You\'re smoking the filter now. It tastes like burning plastic.', 3000);
+  held.puffing = false;
+}
+
+// ---------- end
+function endGame(title) {
+  setPhase('end'); hint('');
+  let life = {}; try { life = JSON.parse(localStorage.getItem('smokingbad') || '{}'); } catch (e) { }
+  life.sessions = (life.sessions || 0) + 1; life.wasted = (life.wasted || 0) + stats.dropped + stats.broken;
+  try { localStorage.setItem('smokingbad', JSON.stringify(life)); } catch (e) { }
+  $('endTitle').textContent = title;
+  $('endSat').textContent = (Math.random() * .4).toFixed(1) + '%';
+  const rows = [['Cigarettes lost to gravity', stats.dropped], ['Cigarettes snapped', stats.broken], ['Lighter strikes', stats.strikes], ['Puffs', stats.puffs], ['Coughs', stats.coughs], ['Butts spilled from ashtray', stats.spilled], ['Ash on your trousers', stats.ashLap + ' times'], ['Nicotine received', stats.nicotine.toFixed(4) + ' mg'], ['Lifetime cigarettes wasted', life.wasted]];
+  $('endStats').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('endQuip').textContent = pick(['You could have gone for a walk.', 'The craving is worse than before you started.', 'There are fewer cigarettes in the pack than you remember.', 'NOJING. No jing. No joy.']);
+  setTimeout(() => $('end').style.display = 'flex', 400);
+}
+$('again').onclick = () => location.reload();
+
+// ---------------------------------------------------------------- input
+let mouseDown = false, lastX = 0;
+renderer.domElement.addEventListener('pointerdown', e => {
+  mouseDown = true; lastX = e.clientX;
+  if (phase === 'intro' || phase === 'end' || phase === 'busy') return;
+  const k = pickAt(e); const n = k?.name || '';
+  if (phase === 'lighting') { strike(); return; }
+  if (phase === 'shaking') return;
+  if (OFFICE[n]) { say(pick(OFFICE[n])); return; }
+  if (phase === 'closed') { if (n === 'Pack' || n === 'PackLid' || n.startsWith('Cig_')) openPack(); else if (n === 'AshtrayGroup') emptyAshtray(); else if (n === 'Lighter') say('Cigarette first, genius.'); return; }
+  if (phase === 'open') {
+    if (n.startsWith('Cig_')) startPull(k, e);
+    else if (n.startsWith('Loose_')) grabLoose(k);
+    else if (n === 'Lighter') say('Cigarette first, genius.');
+    else if (n === 'AshtrayGroup') emptyAshtray();
+    else if (n === 'Pack' || n === 'PackLid') say('Grab a cigarette, not the whole pack.');
+    return;
+  }
+  if (phase === 'mouth') { if (n === 'Lighter') pickLighter(); else if (n === 'AshtrayGroup') say('Nothing to tap yet. It\'s not even lit.'); else say('The lighter. Pick up the lighter.'); return; }
+  if (phase === 'lit') { if (n === 'AshtrayGroup') tapAsh(); else puffStart(); return; }
+  if (phase === 'burnt') { if (n === 'AshtrayGroup') stubOut(); else { say(pick(['It\'s just filter now.', 'There\'s nothing left. Put it out.'])); } return; }
+});
+addEventListener('pointermove', e => {
+  if (phase === 'pulling') pullMove(e);
+  if (phase === 'shaking' && mouseDown !== null) {
+    const dx = Math.abs(e.clientX - lastX); lastX = e.clientX;
+    P.shake += dx; lighter.rotation.z = Math.sin(P.shake * .02) * .35;
+    $('shake').querySelector('i').style.width = Math.min(100, P.shake / 30) + '%';
+    if (P.shake > 3000) {
+      $('shake').style.display = 'none'; lighter.rotation.z = -.12;
+      say('There\'s… a little gas. Maybe.'); setPhase('lighting');
+    }
+  }
+  if (phase !== 'pulling' && phase !== 'busy' && phase !== 'intro' && phase !== 'end') {
+    const k = pickAt(e);
+    renderer.domElement.style.cursor = k ? 'pointer' : (phase === 'lit' || phase === 'lighting' ? 'crosshair' : 'default');
+  }
+});
+addEventListener('pointerup', () => {
+  mouseDown = false;
+  if (phase === 'pulling') pullEnd();
+  if (held?.puffing) puffEnd();
+  if (striking?.live) { flameOff(); striking = null; N.LighterButton.rotation.z = 0; moveTo(lighter, LIGHT_REST(), new THREE.Quaternion().setFromEuler(new THREE.Euler(.1, -.4, -.12)), 200); say(pick(['Too soon. Hold it there.', 'Keep it on the tip.'])); }
+});
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), .05);
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const t = tweens[i]; t.t += dt * 1000; const k = Math.min(1, t.t / t.dur);
+    t.fn(t.e(k)); if (k >= 1) { tweens.splice(i, 1); t.res(); }
+  }
+  stepBodies(dt); stepParts(dt);
+  // flame flicker
+  if (flame.visible) { fOuter.scale.set(1 + Math.sin(performance.now() / 40) * .08, 1 + Math.sin(performance.now() / 23) * .12, 1); flameLight.intensity *= .97 + Math.random() * .06; }
+  // lighting by holding flame on the tip
+  if (striking?.live && mouseDown) {
+    striking.holdT += dt;
+    if (Math.random() < dt * 8) puffSmoke(held.ember.getWorldPosition(new THREE.Vector3()), { size: .3, grow: 2, op: .3 });
+    if (striking.holdT > 1.3) lightCig(false);
+  }
+  // burning
+  if (held?.lit && !held.backwards) {
+    if (held.puffing) held.puffT += dt;
+    const rate = held.puffing ? .62 : .16;
+    held.burnY = Math.min(2.4, held.burnY + rate * dt);
+    held.ash += rate * dt * .9;
+    if (held.ash > 2.3 && phase !== 'busy') {
+      ashBits(held.ember.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -1, 1)), 10, 1);
+      held.ash = 0; stats.ashLap++; say(pick(['The ash falls off. Onto your trousers.', 'Ash in your lap. Classy.', 'Long ash, short patience. Lap.']));
+    }
+    if (held.burnY >= 2.35 && phase === 'lit') filterReached();
+  }
+  smoulder.forEach(h => { if (Math.random() < dt * 6) puffSmoke(h.ember.getWorldPosition(new THREE.Vector3()), { size: .5, grow: 3, op: .25, vel: new THREE.Vector3(0, 5, 0) }); });
+  updateHeld(dt);
+  // craving ticks up, satisfaction never does
+  craving = Math.min(100, craving + dt * .4);
+  // camera shake
+  camera.position.copy(CAM_BASE); camera.lookAt(CAM_LOOK);
+  if (P.camShake > 0) { P.camShake = Math.max(0, P.camShake - dt * 1.2); camera.position.add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), 0).multiplyScalar(P.camShake * .8)); camera.rotation.z += rand(-1, 1) * P.camShake * .02; }
+  frame.n = (frame.n || 0) + 1;
+  if (frame.n % 10 === 0) meters();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+meters(); hint('');
+frame();
+// debug handle
+window.__sb = { get phase() { return phase; }, P, stats, N, get held() { return held; } };
+</script>
+</body>
+</html>
